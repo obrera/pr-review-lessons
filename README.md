@@ -6,7 +6,7 @@ Collect PR review history from GitHub and turn recurring feedback into practical
 
 1. **collect** — sync PR metadata + issue comments + reviews + review threads for a repo
 2. **learn** — extract recurring actionable lessons from all reviewer feedback
-3. **guide** — generate a markdown guide (default `GEMINI-LESSONS.md`) agents can follow
+3. **guide** — generate a markdown guide (default `REVIEW-LESSONS.md`) agents can follow
 
 The data store is incremental-safe and keyed by PR id (`pr-52` style):
 
@@ -49,7 +49,7 @@ bun run dist/cli.mjs --help
 ### Collect
 
 ```bash
-bun run src/cli.ts collect --repo tokengator/tokengator-admin
+bun run src/cli.ts collect --repo openclaw/openclaw
 ```
 
 Options:
@@ -68,7 +68,7 @@ Sync behavior:
 
 ```bash
 bun run src/cli.ts learn \
-  --repo tokengator/tokengator-admin \
+  --repo openclaw/openclaw \
   --input data/pr-review-data.json \
   --output data/pr-review-lessons.json
 ```
@@ -81,26 +81,26 @@ Options:
 
 ```bash
 bun run src/cli.ts guide \
-  --repo tokengator/tokengator-admin \
+  --repo openclaw/openclaw \
   --input data/pr-review-data.json \
-  --output GEMINI-LESSONS.md
+  --output REVIEW-LESSONS.md
 ```
 
 Options:
 
 - `--top <n>` number of lessons to include (default: `20`)
 
-## Example workflow (tokengator-admin)
+## Example workflow (openclaw)
 
 ```bash
 # 1) Collect PR feedback incrementally
-bun run src/cli.ts collect --repo tokengator/tokengator-admin
+bun run src/cli.ts collect --repo openclaw/openclaw
 
 # 2) Generate structured learned lessons
-bun run src/cli.ts learn --repo tokengator/tokengator-admin
+bun run src/cli.ts learn --repo openclaw/openclaw
 
 # 3) Generate practical markdown guide for agents
-bun run src/cli.ts guide --repo tokengator/tokengator-admin --output GEMINI-LESSONS.md
+bun run src/cli.ts guide --repo openclaw/openclaw --output REVIEW-LESSONS.md
 ```
 
 ## Scripts
