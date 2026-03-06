@@ -1,74 +1,111 @@
 # pr-review-lessons
 
-This is a template for creating a modern TypeScript library or package using [Bun](https://bun.sh/). It comes pre-configured with essential tools for development, testing, linting, and publishing.
+Collect PR review history from GitHub and turn recurring feedback into practical lessons for agents.
 
-## Features
+## What it does
 
-*   **Bun-first development**: Leverages Bun for lightning-fast installs, runs, and tests.
-*   **TypeScript support**: Write type-safe code from the start.
-*   **Linting & Formatting**: Enforced with [Biome](https://biomejs.dev/) for consistent code style.
-*   **Bundling**: Uses [tsdown](https://tsdown.js.org/) for efficient bundling into ESM and CJS formats, with type declarations.
-*   **Testing**: Built-in unit testing with `bun test`.
-*   **Versioning & Publishing**: Managed with [Changesets](https://github.com/changesets/changesets) for streamlined releases to npm.
-*   **GitHub Actions**: Continuous Integration (CI) workflows for automated build, test, lint, and publish processes.
+1. **collect** — sync PR metadata + issue comments + reviews + review threads for a repo
+2. **learn** — extract recurring actionable lessons from all reviewer feedback
+3. **guide** — generate a markdown guide (default `GEMINI-LESSONS.md`) agents can follow
 
-## Getting Started
+The data store is incremental-safe and keyed by PR id (`pr-52` style):
 
-To use this template, you typically would use a scaffolding tool like `bunx create-something -t pr-review-lessons`.
+```json
+{
+  "repo": "owner/name",
+  "prs": {
+    "pr-52": {
+      "number": 52,
+      "title": "...",
+      "state": "OPEN",
+      "updatedAt": "...",
+      "syncedAt": "...",
+      "comments": [],
+      "reviews": [],
+      "threads": []
+    }
+  }
+}
+```
 
-### Installation
+## Requirements
 
-If you're using this template directly (e.g., after cloning), you can install dependencies with Bun:
+- Bun
+- GitHub CLI (`gh`) authenticated (`gh auth status`)
+
+## Install
 
 ```bash
 bun install
 ```
 
-### Development
+## CLI usage
 
-*   **Build**: `bun run build`
-*   **Type Check**: `bun run check-types`
-*   **Lint**: `bun run lint`
-*   **Lint & Fix**: `bun run lint:fix`
-*   **Test**: `bun test`
-*   **Test (Watch Mode)**: `bun run test:watch`
-
-### Publishing
-
-This template uses Changesets for versioning and publishing.
-
-1.  **Add a changeset**:
-    ```bash
-    bun changeset
-    ```
-    Follow the prompts to describe your changes. This will create a markdown file in `.changeset/`.
-
-2.  **Version packages**:
-    ```bash
-    bun run version
-    ```
-    This command reads the changeset files, updates package versions, updates `CHANGELOG.md`, and deletes the used changeset files. It also runs `bun lint:fix`.
-
-3.  **Publish to npm**:
-    ```bash
-    bun run release
-    ```
-    This command builds the package and publishes it to npm. Ensure you are logged into npm (`npm login`) or have `NPM_TOKEN` configured in your CI environment.
-
-## Project Structure
-
-```
-.
-├── src/             # Source code for your library
-│   └── index.ts     # Main entry point for your library
-├── test/            # Unit tests
-│   └── index.test.ts # Example test file
-├── tsdown.config.ts   # Configuration for tsdown (bundling)
-├── biome.json       # Biome linter/formatter configuration
-├── package.json     # Project metadata and scripts
-└── ... (other config files and GitHub workflows)
+```bash
+bun run build
+bun run dist/cli.mjs --help
 ```
 
-## License
+### Collect
 
-MIT – see [LICENSE](./LICENSE).
+```bash
+bun run src/cli.ts collect --repo tokengator/tokengator-admin
+```
+
+Options:
+
+- `--output <path>` (default: `data/pr-review-data.json`)
+- `--force-all`
+- `--force-pr <number>` (repeatable)
+
+Sync behavior:
+
+- Default: skip already-synced PRs when `updatedAt` did not change
+- Re-sync all with `--force-all`
+- Re-sync selected PRs with repeated `--force-pr`
+
+### Learn
+
+```bash
+bun run src/cli.ts learn \
+  --repo tokengator/tokengator-admin \
+  --input data/pr-review-data.json \
+  --output data/pr-review-lessons.json
+```
+
+Options:
+
+- `--top <n>` number of top recurring lessons (default: `20`)
+
+### Guide
+
+```bash
+bun run src/cli.ts guide \
+  --repo tokengator/tokengator-admin \
+  --input data/pr-review-data.json \
+  --output GEMINI-LESSONS.md
+```
+
+Options:
+
+- `--top <n>` number of lessons to include (default: `20`)
+
+## Example workflow (tokengator-admin)
+
+```bash
+# 1) Collect PR feedback incrementally
+bun run src/cli.ts collect --repo tokengator/tokengator-admin
+
+# 2) Generate structured learned lessons
+bun run src/cli.ts learn --repo tokengator/tokengator-admin
+
+# 3) Generate practical markdown guide for agents
+bun run src/cli.ts guide --repo tokengator/tokengator-admin --output GEMINI-LESSONS.md
+```
+
+## Scripts
+
+- `bun run build`
+- `bun run lint:fix`
+- `bun run check-types`
+- `bun test`
