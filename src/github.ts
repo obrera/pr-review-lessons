@@ -161,7 +161,7 @@ export async function fetchThreads(repo: string, number: number): Promise<GhRevi
     `owner=${owner}`,
     '--raw-field',
     `name=${name}`,
-    '--raw-field',
+    '--field',
     `number=${number}`,
   ])
 
