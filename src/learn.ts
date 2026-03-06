@@ -1,9 +1,12 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { enhanceLessonsWithAi } from './ai.ts'
+import type { ResolvedAiConfig } from './ai-config.ts'
 import { readStore } from './store.ts'
 import type { LearnOutput, PrReviewStore } from './types.ts'
 
 export type LearnOptions = {
+  ai?: ResolvedAiConfig | null
   input: string
   output: string
   repo: string
@@ -131,7 +134,17 @@ export function buildLessons(store: PrReviewStore, top: number): LearnOutput {
 
 export async function runLearn(options: LearnOptions): Promise<LearnOutput> {
   const store = await readStore(options.input, options.repo)
-  const learned = buildLessons(store, options.top)
+  let learned = buildLessons(store, options.top)
+
+  if (options.ai) {
+    try {
+      learned = await enhanceLessonsWithAi(learned, options.ai)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      console.warn(`AI lesson enhancement skipped: ${message}`)
+    }
+  }
+
   await mkdir(dirname(options.output), { recursive: true })
   await writeFile(options.output, `${JSON.stringify(learned, null, 2)}\n`, 'utf8')
   return learned

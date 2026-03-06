@@ -1,10 +1,16 @@
 #!/usr/bin/env bun
 
+import { resolveAiConfig } from './ai-config.ts'
 import { collectPrData } from './collect.ts'
 import { runGuide } from './guide.ts'
 import { runLearn } from './learn.ts'
 
 type ParsedFlags = {
+  aiApiKey?: string
+  aiBaseUrl?: string
+  aiEnabled: boolean
+  aiModel?: string
+  aiProvider?: string
   forceAll: boolean
   forcePr: number[]
   input: string
@@ -28,6 +34,7 @@ function readCommand(argv: string[]): { args: string[]; command: string | null }
 
 function parseFlags(args: string[]): ParsedFlags {
   const flags: ParsedFlags = {
+    aiEnabled: false,
     forceAll: false,
     forcePr: [],
     input: DEFAULT_DATA_FILE,
@@ -79,6 +86,35 @@ function parseFlags(args: string[]): ParsedFlags {
       printHelpAndExit(0)
     }
 
+    if (arg === '--ai-enabled') {
+      flags.aiEnabled = true
+      continue
+    }
+
+    if (arg === '--ai-provider' && next) {
+      flags.aiProvider = next
+      i += 1
+      continue
+    }
+
+    if (arg === '--ai-model' && next) {
+      flags.aiModel = next
+      i += 1
+      continue
+    }
+
+    if (arg === '--ai-base-url' && next) {
+      flags.aiBaseUrl = next
+      i += 1
+      continue
+    }
+
+    if (arg === '--ai-api-key' && next) {
+      flags.aiApiKey = next
+      i += 1
+      continue
+    }
+
     throw new Error(`Unknown argument: ${arg}`)
   }
 
@@ -95,8 +131,8 @@ function printHelpAndExit(code: number): never {
   console.log(`pr-review-lessons\n
 Commands:
   collect --repo owner/name [--output data/pr-review-data.json] [--force-all] [--force-pr 52 --force-pr 53]
-  learn   --repo owner/name [--input data/pr-review-data.json] [--output data/pr-review-lessons.json] [--top 20]
-  guide   --repo owner/name [--input data/pr-review-data.json] [--output GEMINI-LESSONS.md] [--top 20]
+  learn   --repo owner/name [--input data/pr-review-data.json] [--output data/pr-review-lessons.json] [--top 20] [--ai-enabled] [--ai-provider gemini|ollama|lmstudio] [--ai-model <id>] [--ai-base-url <url>] [--ai-api-key <key>]
+  guide   --repo owner/name [--input data/pr-review-data.json] [--output GEMINI-LESSONS.md] [--top 20] [--ai-enabled] [--ai-provider gemini|ollama|lmstudio] [--ai-model <id>] [--ai-base-url <url>] [--ai-api-key <key>]
 `)
   process.exit(code)
 }
@@ -146,6 +182,7 @@ async function main(): Promise<void> {
     }
 
     const result = await runLearn({
+      ai: resolveAiConfig(flags),
       input: flags.input,
       output: flags.output,
       repo: flags.repo,
@@ -174,6 +211,7 @@ async function main(): Promise<void> {
     }
 
     const output = await runGuide({
+      ai: resolveAiConfig(flags),
       input: flags.input,
       output: flags.output,
       repo: flags.repo,

@@ -1,19 +1,20 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { buildGuideWithAi } from './ai.ts'
+import type { ResolvedAiConfig } from './ai-config.ts'
 import { buildLessons } from './learn.ts'
 import { readStore } from './store.ts'
+import type { LearnOutput } from './types.ts'
 
 export type GuideOptions = {
+  ai?: ResolvedAiConfig | null
   input: string
   output: string
   repo: string
   top: number
 }
 
-export async function runGuide(options: GuideOptions): Promise<string> {
-  const store = await readStore(options.input, options.repo)
-  const learned = buildLessons(store, options.top)
-
+function buildDeterministicGuide(learned: LearnOutput): string {
   const lines: string[] = []
   lines.push(`# PR Review Lessons for ${learned.repo}`)
   lines.push('')
@@ -56,7 +57,24 @@ export async function runGuide(options: GuideOptions): Promise<string> {
   lines.push('- Keep PR description in sync with final implementation.')
   lines.push('')
 
+  return lines.join('\n')
+}
+
+export async function runGuide(options: GuideOptions): Promise<string> {
+  const store = await readStore(options.input, options.repo)
+  const learned = buildLessons(store, options.top)
+  let markdown = buildDeterministicGuide(learned)
+
+  if (options.ai) {
+    try {
+      markdown = await buildGuideWithAi(learned, options.ai)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      console.warn(`AI guide enhancement skipped: ${message}`)
+    }
+  }
+
   await mkdir(dirname(options.output), { recursive: true })
-  await writeFile(options.output, `${lines.join('\n')}\n`, 'utf8')
+  await writeFile(options.output, `${markdown}\n`, 'utf8')
   return options.output
 }
