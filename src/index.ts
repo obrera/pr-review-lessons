@@ -1,3 +1,5 @@
+export type { AiFlagInput, AiProvider, ResolvedAiConfig } from './ai-config.ts'
+export { resolveAiConfig } from './ai-config.ts'
 export type { CollectOptions, CollectResult } from './collect.ts'
 export { collectPrData } from './collect.ts'
 export type { GuideOptions } from './guide.ts'

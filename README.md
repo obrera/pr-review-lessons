@@ -76,6 +76,13 @@ bun run src/cli.ts learn \
 Options:
 
 - `--top <n>` number of top recurring lessons (default: `20`)
+- `--ai-enabled` enable optional AI enhancement
+- `--ai-provider <gemini|ollama|lmstudio>` AI provider (default when enabled: `gemini`)
+- `--ai-model <id>` model id override
+- `--ai-base-url <url>` provider base URL (default: Ollama `http://127.0.0.1:11434/v1`, LM Studio `http://127.0.0.1:1234/v1`)
+- `--ai-api-key <key>` API key override
+
+Without AI flags/env vars, `learn` uses the existing deterministic extraction path.
 
 ### Guide
 
@@ -89,6 +96,34 @@ bun run src/cli.ts guide \
 Options:
 
 - `--top <n>` number of lessons to include (default: `20`)
+- `--ai-enabled` enable optional AI enhancement
+- `--ai-provider <gemini|ollama|lmstudio>` AI provider (default when enabled: `gemini`)
+- `--ai-model <id>` model id override
+- `--ai-base-url <url>` provider base URL (default: Ollama `http://127.0.0.1:11434/v1`, LM Studio `http://127.0.0.1:1234/v1`)
+- `--ai-api-key <key>` API key override
+
+Without AI flags/env vars, `guide` uses the existing deterministic markdown generator.
+
+### AI environment variables
+
+- `PR_REVIEW_AI_ENABLED` (`true|false`)
+- `PR_REVIEW_AI_PROVIDER` (`gemini|ollama|lmstudio`)
+- `PR_REVIEW_AI_MODEL`
+- `PR_REVIEW_AI_BASE_URL`
+- `PR_REVIEW_AI_API_KEY`
+
+Provider key fallbacks:
+
+- Gemini: `GEMINI_API_KEY`
+- Ollama/LM Studio (OpenAI-compatible): `OPENAI_API_KEY` (optional; defaults to `not-needed`)
+
+### Optional AI dependencies
+
+Install optional packages only if you want AI enhancement:
+
+```bash
+bun add ai @ai-sdk/google @ai-sdk/openai
+```
 
 ## Example workflow (openclaw)
 
@@ -101,6 +136,41 @@ bun run src/cli.ts learn --repo openclaw/openclaw
 
 # 3) Generate practical markdown guide for agents
 bun run src/cli.ts guide --repo openclaw/openclaw --output REVIEW-LESSONS.md
+```
+
+## AI examples
+
+### Gemini
+
+```bash
+GEMINI_API_KEY=your_key \
+bun run src/cli.ts guide \
+  --repo openclaw/openclaw \
+  --ai-enabled \
+  --ai-provider gemini \
+  --ai-model gemini-2.0-flash
+```
+
+### Ollama (local)
+
+```bash
+bun run src/cli.ts learn \
+  --repo openclaw/openclaw \
+  --ai-enabled \
+  --ai-provider ollama \
+  --ai-model llama3.1 \
+  --ai-base-url http://127.0.0.1:11434/v1
+```
+
+### LM Studio (local)
+
+```bash
+bun run src/cli.ts guide \
+  --repo openclaw/openclaw \
+  --ai-enabled \
+  --ai-provider lmstudio \
+  --ai-model qwen2.5-coder-7b-instruct \
+  --ai-base-url http://127.0.0.1:1234/v1
 ```
 
 ## Scripts
